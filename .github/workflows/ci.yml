@@ -133,6 +133,8 @@ jobs:
           node --test tests/*.test.cjs
       - name: Verify webOS service bootstrap, media routing and staged app
         run: bash scripts/verify_webos.sh
+      - name: Strip donation QR UI for phone build
+        run: python3 scripts/strip_support_ui.py
       - name: Build Android native binaries
         run: bash scripts/build_android_binaries.sh
         env:
@@ -151,6 +153,14 @@ jobs:
         run: gradle --no-daemon --max-workers=1 -p android testMpvDebugUnitTest assembleMpvDebug lintMpvDebug
       - name: Verify debug edition isolation
         run: python3 scripts/verify_apks.py --standard android/app/build/outputs/apk/standard/debug/app-standard-debug.apk --mpv android/app/build/outputs/apk/mpv/debug/app-mpv-debug.apk --version "$APP_VERSION" --standard-code "$APP_VERSION_CODE" --mpv-code "$MPV_VERSION_CODE" --debug
+      - name: Upload debug APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hongguo-tv-phone-debug-apk
+          path: |
+            android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+            android/app/build/outputs/apk/mpv/debug/app-mpv-debug.apk
+          retention-days: 7
   core-preview:
     if: github.event_name == 'workflow_dispatch' && inputs.core_preview != ''
     runs-on: ubuntu-latest
@@ -159,6 +169,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25.x"
+          cache: true
           cache-dependency-path: go.sum
       - name: Test the Go core
         run: go test ./...
